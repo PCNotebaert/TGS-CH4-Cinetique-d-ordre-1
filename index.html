@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinétique Chimique - Ordre 1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --bg-app: #0f1115;
+            --bg-panel: #161b22;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79c0ff;
+            --border: #30363d;
+            --success: #238636;
+            --danger: #da3633;
+            --warning: #d29922;
+            --color-X: #58a6ff;
+            --color-P: #238636;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            grid-template-rows: auto 1fr;
+            gap: 12px;
+            height: 100vh;
+            padding: 12px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header-panel {
+            grid-column: 1 / -1;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .header-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-left: 10px;
+        }
+
+        .sidebar {
+            grid-column: 1;
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2ea043;
+        }
+
+        .btn-primary:disabled {
+            background-color: #1a4d2e;
+            cursor: not-allowed;
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: #0f1115;
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            background-color: #e5a931;
+        }
+
+        .btn-warning:disabled {
+            background-color: #665116;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background-color: #3f4750;
+        }
+
+        .main-content {
+            grid-column: 2;
+            grid-row: 2;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #plotDiv {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .control-value {
+            font-family: 'Roboto Mono', monospace;
+            color: var(--accent);
+        }
+
+        .visual-container {
+            height: 200px;
+            border-top: 1px solid var(--border);
+            position: relative;
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+        }
+
+        .beaker-container {
+            position: relative;
+            width: 120px;
+            height: 150px;
+        }
+
+        .beaker {
+            width: 100%;
+            height: 100%;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            position: relative;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 80%;
+            background-color: var(--color-X);
+            opacity: 0.8;
+            transition: opacity 0.1s;
+        }
+
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .legend-visual {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot-legend {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--color-X);
+        }
+
+        input[type=range] {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        input[type=range]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .switch-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .switch-label {
+            font-size: 0.9rem;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background-color: var(--border);
+            border-radius: 12px;
+            transition: background-color 0.2s;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+
+        .toggle-checkbox {
+            display: none;
+        }
+
+        .toggle-checkbox:checked + .toggle-switch {
+            background-color: var(--success);
+        }
+
+        .toggle-checkbox:checked + .toggle-switch::after {
+            transform: translateX(20px);
+        }
+
+        .equations-box {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+
+        .stats-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .run-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--border);
+            padding: 8px 12px;
+            border-radius: 0 4px 4px 0;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .run-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .run-card.active-run {
+            background: rgba(88, 166, 255, 0.1);
+            border-left-color: var(--accent);
+        }
+
+        .run-card.history-run {
+            border-left-color: var(--text-muted);
+            opacity: 0.7;
+        }
+
+        .run-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .run-details {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-muted);
+        }
+
+        .run-value {
+            font-family: 'Roboto Mono', monospace;
+            color: var(--accent);
+        }
+
+        .time-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-family: 'Roboto Mono', monospace;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                height: auto;
+                overflow-y: auto;
+            }
+
+            .app-container {
+                display: flex;
+                flex-direction: column;
+                height: auto;
+                padding: 10px;
+            }
+
+            .main-content {
+                height: 50vh;
+                min-height: 300px;
+                max-height: 500px;
+                margin-bottom: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="header-panel">
+            <div>
+                <span class="header-title">Cinétique : Réaction d'Ordre 1</span>
+                <span class="header-subtitle">Simulation temporelle</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+                <span>● Local Mode</span>
+            </div>
+        </header>
+
+        <aside class="sidebar">
+            <div class="panel">
+                <h1 style="font-size: 1rem; margin-bottom: 5px; margin-top: 0;">
+                    Cinétique d'ordre 1 - Pseudo-premier ordre
+                    <span style="font-size:0.6em; font-weight:normal; display:block; margin-top:5px; color:#888;">
+                        Lycée Lasalle - Lille
+                    </span>
+                </h1>
+
+                <div class="actions">
+                    <button id="btnPlay" class="btn btn-primary">Lancer</button>
+                    <button id="btnStop" class="btn btn-warning" disabled>Arrêt</button>
+                    <button id="btnReset" class="btn btn-secondary">Reset</button>
+                </div>
+
+                <div class="actions" style="margin-top: 10px;">
+                    <button id="btnSaveRef" class="btn btn-secondary" style="flex: 1;">Sauver comme Référence</button>
+                    <button id="btnClearRef" class="btn btn-secondary" style="flex: 0.5;" disabled>✕</button>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Concentration Initiale $[X]_0$</span>
+                        <span id="dispC0" class="control-value">1.00 mol/L</span>
+                    </div>
+                    <input type="range" id="inputC0" min="0.1" max="2" step="0.1" value="1">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Température $T$</span>
+                        <span id="dispT" class="control-value">300 K</span>
+                    </div>
+                    <input type="range" id="inputT" min="250" max="400" step="10" value="300">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>Réactif en excès $[B]$</span>
+                        <span id="dispB" class="control-value">100.0 mol/L</span>
+                    </div>
+                    <input type="range" id="inputB" min="100" max="500" step="10" value="100">
+                </div>
+
+                <label class="switch-container">
+                    <span class="switch-label">Catalyseur</span>
+                    <input type="checkbox" id="inputCat" class="toggle-checkbox">
+                    <div class="toggle-switch"></div>
+                </label>
+
+                <div class="control-group" style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 10px;">
+                    <label style="display: flex; align-items: center; cursor: pointer; margin-bottom: 8px;">
+                        <input type="checkbox" id="checkTangent" style="width: auto; margin-right: 10px; height: auto;">
+                        <span style="font-size: 0.9rem; color: var(--text-main);">Tangente à l'origine (v₀)</span>
+                    </label>
+                    <label style="display: flex; align-items: center; cursor: pointer; margin-bottom: 8px;">
+                        <input type="checkbox" id="checkT_half" style="width: auto; margin-right: 10px; height: auto;" checked>
+                        <span style="font-size: 0.9rem; color: var(--text-main);">Temps de demi-réaction (t₁/₂)</span>
+                    </label>
+                    <label style="display: flex; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="checkTau" style="width: auto; margin-right: 10px; height: auto;">
+                        <span style="font-size: 0.9rem; color: var(--text-main);">Constante de temps (τ = 1/k)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">Comparaison & Stats</div>
+
+                <div id="statsContainer" class="stats-container">
+                    <div class="run-card active-run">
+                        <div class="run-header">
+                            <span>Run Actuel</span>
+                            <span class="run-value" id="currentK">k = 0.1000 s⁻¹</span>
+                        </div>
+                        <div class="run-details">
+                            <span id="currentParams">Prêt à lancer...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="equations-box" style="margin-top: 15px;">
+                    <div>$$X + B \rightarrow P$$</div>
+                    <div style="margin-top:8px;">$$v = -\frac{d[X]}{dt} = k[X][B]$$</div>
+                    <div style="margin-top:8px;">$$\text{Si } [B] \gg [X] : k_{app} = k[B]$$</div>
+                    <div style="margin-top:8px;">$$[X](t) = [X]_0 e^{-k_{app}t}$$</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="time-display" id="timeDisplay">t = 0.00 s</div>
+            <div id="plotDiv"></div>
+
+            <div class="visual-container">
+                <div class="beaker-container">
+                    <div class="beaker">
+                        <div class="liquid" id="liquid"></div>
+                        <canvas id="particleCanvas" width="120" height="150"></canvas>
+                    </div>
+                </div>
+                <div class="legend-visual">
+                    <div class="legend-item">
+                        <div class="dot-legend"></div>
+                        <span>Réactif [X]</span>
+                    </div>
+                    <div class="legend-item">
+                        <span style="font-size: 0.8em; opacity: 0.7;">Agitation ∝ Température</span>
+                    </div>
+                    <div class="legend-item">
+                        <span style="font-size: 0.8em; opacity: 0.7;">Opacité ∝ Concentration</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let state = {
+            c0: 1.0,
+            temp: 300,
+            catalyst: false,
+            cB: 100.0,  // Concentration of excess reactant B (large excess)
+            showTangent: false,
+            showT_half: true,  // Show t1/2 by default
+            showTau: false,
+            isRunning: false,
+            currentTime: 0,
+            timeData: [],
+            xData: [],
+            pData: [],
+            runs: [],
+            particles: [],
+            animationId: null,
+            simulationInterval: null,
+            isUpdatingPlot: false, // Flag to prevent concurrent plot updates
+            // Reference data for comparison
+            refData: null
+        };
+
+        const elements = {
+            btnPlay: document.getElementById('btnPlay'),
+            btnStop: document.getElementById('btnStop'),
+            btnReset: document.getElementById('btnReset'),
+            btnSaveRef: document.getElementById('btnSaveRef'),
+            btnClearRef: document.getElementById('btnClearRef'),
+            inputC0: document.getElementById('inputC0'),
+            inputT: document.getElementById('inputT'),
+            inputB: document.getElementById('inputB'),
+            inputCat: document.getElementById('inputCat'),
+            checkTangent: document.getElementById('checkTangent'),
+            checkT_half: document.getElementById('checkT_half'),
+            checkTau: document.getElementById('checkTau'),
+            dispC0: document.getElementById('dispC0'),
+            dispT: document.getElementById('dispT'),
+            dispB: document.getElementById('dispB'),
+            timeDisplay: document.getElementById('timeDisplay'),
+            liquid: document.getElementById('liquid'),
+            canvas: document.getElementById('particleCanvas'),
+            currentK: document.getElementById('currentK'),
+            currentParams: document.getElementById('currentParams'),
+            statsContainer: document.getElementById('statsContainer')
+        };
+
+        const ctx = elements.canvas.getContext('2d');
+
+        function calculateK() {
+            // Calculate base k from temperature and catalyst
+            // Reduced baseK to account for large [B] values (100-500 mol/L)
+            const baseK = 0.001;  // L/(mol·s) for the bimolecular rate constant
+            const tempFactor = Math.exp((state.temp - 300) / 50);
+            const catFactor = state.catalyst ? 3 : 1;
+            const k = baseK * tempFactor * catFactor;
+            
+            // Apply pseudo-first order: k_apparent = k * [B]
+            // For reaction X + B → P where B is in excess
+            return k * state.cB;
+        }
+
+        function initParticles() {
+            const numParticles = Math.floor(state.c0 * 30);
+            state.particles = [];
+            for (let i = 0; i < numParticles; i++) {
+                state.particles.push({
+                    x: Math.random() * elements.canvas.width,
+                    y: Math.random() * elements.canvas.height,
+                    vx: (Math.random() - 0.5) * (state.temp / 150),
+                    vy: (Math.random() - 0.5) * (state.temp / 150),
+                    radius: 3
+                });
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, elements.canvas.width, elements.canvas.height);
+            
+            const currentConcentration = state.xData.length > 0 
+                ? state.xData[state.xData.length - 1] / state.c0 
+                : 1;
+            
+            const activeParticles = Math.floor(state.particles.length * currentConcentration);
+            
+            for (let i = 0; i < activeParticles; i++) {
+                const p = state.particles[i];
+                
+                p.x += p.vx;
+                p.y += p.vy;
+                
+                if (p.x < 0 || p.x > elements.canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > elements.canvas.height) p.vy *= -1;
+                
+                p.x = Math.max(0, Math.min(elements.canvas.width, p.x));
+                p.y = Math.max(0, Math.min(elements.canvas.height, p.y));
+                
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(88, 166, 255, 0.8)';
+                ctx.fill();
+            }
+            
+            state.animationId = requestAnimationFrame(animateParticles);
+        }
+
+        function updatePlot(fullRedraw = false) {
+            // Prevent concurrent plot updates
+            if (state.isUpdatingPlot && state.isRunning) {
+                return;
+            }
+            state.isUpdatingPlot = true;
+            
+            const k = calculateK();
+            const t_half = Math.log(2) / k;
+            const tau = 1 / k;  // Time constant
+            
+            const traces = [];
+            
+            // Add reference data if exists
+            if (state.refData) {
+                traces.push({
+                    x: state.refData.timeData,
+                    y: state.refData.xData,
+                    name: '[X] Référence',
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: '#58a6ff', width: 2, dash: 'dash' },
+                    opacity: 0.5
+                });
+                traces.push({
+                    x: state.refData.timeData,
+                    y: state.refData.pData,
+                    name: '[P] Référence',
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: '#238636', width: 2, dash: 'dash' },
+                    opacity: 0.5
+                });
+            }
+            
+            // Current data
+            traces.push({
+                x: state.timeData,
+                y: state.xData,
+                name: '[X] Réactif',
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: '#58a6ff', width: 3 }
+            });
+            traces.push({
+                x: state.timeData,
+                y: state.pData,
+                name: '[P] Produit',
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: '#238636', width: 3 }
+            });
+
+            if (state.showTangent && state.timeData.length > 0) {
+                const v0 = -k * state.c0;
+                traces.push({
+                    x: [0, 10],
+                    y: [state.c0, state.c0 + v0 * 10],
+                    name: 'Tangente (v₀)',
+                    type: 'scatter',
+                    mode: 'lines',
+                    line: { color: '#d29922', width: 2, dash: 'dash' }
+                });
+            }
+
+            // Add t1/2 marker point if enabled
+            if (state.showT_half) {
+                const halfConcentration = state.c0 / 2;
+                traces.push({
+                    x: [t_half],
+                    y: [halfConcentration],
+                    name: 't₁/₂',
+                    type: 'scatter',
+                    mode: 'markers',
+                    marker: { 
+                        color: '#da3633', 
+                        size: 10,
+                        symbol: 'circle',
+                        line: { color: 'white', width: 2 }
+                    },
+                    showlegend: true
+                });
+            }
+            
+            // Add tau marker if enabled
+            if (state.showTau) {
+                const tauConcentration = state.c0 / Math.E;  // [X]₀/e
+                traces.push({
+                    x: [tau],
+                    y: [tauConcentration],
+                    name: 'τ',
+                    type: 'scatter',
+                    mode: 'markers',
+                    marker: { 
+                        color: '#a855f7', 
+                        size: 10,
+                        symbol: 'square',
+                        line: { color: 'white', width: 2 }
+                    },
+                    showlegend: true
+                });
+            }
+            
+            // Add reference markers if exists
+            if (state.refData) {
+                // Add reference t1/2 if showT_half is enabled
+                if (state.showT_half) {
+                    const refHalfConcentration = state.refData.c0 / 2;
+                    traces.push({
+                        x: [state.refData.t_half],
+                        y: [refHalfConcentration],
+                        name: 't₁/₂ Réf',
+                        type: 'scatter',
+                        mode: 'markers',
+                        marker: { 
+                            color: '#da3633', 
+                            size: 8,
+                            symbol: 'circle-open',
+                            line: { color: '#da3633', width: 2 }
+                        },
+                        showlegend: true
+                    });
+                }
+                
+                // Add tau reference marker if showTau is enabled
+                if (state.showTau) {
+                    const refTauConcentration = state.refData.c0 / Math.E;
+                    traces.push({
+                        x: [state.refData.tau],
+                        y: [refTauConcentration],
+                        name: 'τ Réf',
+                        type: 'scatter',
+                        mode: 'markers',
+                        marker: { 
+                            color: '#a855f7', 
+                            size: 8,
+                            symbol: 'square-open',
+                            line: { color: '#a855f7', width: 2 }
+                        },
+                        showlegend: true
+                    });
+                }
+            }
+
+            const layout = {
+                plot_bgcolor: '#0f1115',
+                paper_bgcolor: '#161b22',
+                font: { color: '#c9d1d9', family: 'Inter, sans-serif' },
+                xaxis: {
+                    title: 'Temps (s)',
+                    gridcolor: '#30363d',
+                    zeroline: false
+                },
+                yaxis: {
+                    title: 'Concentration (mol/L)',
+                    gridcolor: '#30363d',
+                    zeroline: false,
+                    range: [0, Math.max(state.c0, state.refData ? state.refData.c0 : 0) * 1.1]
+                },
+                margin: { t: 40, r: 40, b: 60, l: 60 },
+                legend: {
+                    x: 0.65,
+                    y: 0.95,
+                    bgcolor: 'rgba(0,0,0,0.5)'
+                },
+                showlegend: true,
+                shapes: [],
+                annotations: []
+            };
+            
+            // Add t1/2 shapes and annotation if enabled
+            if (state.showT_half) {
+                const halfConcentration = state.c0 / 2;
+                layout.shapes.push(
+                    {
+                        type: 'line',
+                        x0: t_half,
+                        x1: t_half,
+                        y0: 0,
+                        y1: state.c0 * 1.1,
+                        line: {
+                            color: '#da3633',
+                            width: 2,
+                            dash: 'dot'
+                        }
+                    },
+                    {
+                        type: 'line',
+                        x0: 0,
+                        x1: t_half,
+                        y0: halfConcentration,
+                        y1: halfConcentration,
+                        line: {
+                            color: '#da3633',
+                            width: 1,
+                            dash: 'dot'
+                        }
+                    }
+                );
+                layout.annotations.push({
+                    x: t_half,
+                    y: state.c0 * 1.05,
+                    text: `t₁/₂ = ${t_half.toFixed(2)} s`,
+                    showarrow: false,
+                    font: {
+                        color: '#da3633',
+                        size: 12,
+                        family: 'Roboto Mono, monospace'
+                    },
+                    bgcolor: 'rgba(0,0,0,0.7)',
+                    borderpad: 4
+                });
+            }
+            
+            // Add tau shapes and annotation if enabled
+            if (state.showTau) {
+                const tauConcentration = state.c0 / Math.E;
+                layout.shapes.push({
+                    type: 'line',
+                    x0: tau,
+                    x1: tau,
+                    y0: 0,
+                    y1: state.c0 * 1.1,
+                    line: {
+                        color: '#a855f7',
+                        width: 2,
+                        dash: 'dot'
+                    }
+                });
+                layout.shapes.push({
+                    type: 'line',
+                    x0: 0,
+                    x1: tau,
+                    y0: tauConcentration,
+                    y1: tauConcentration,
+                    line: {
+                        color: '#a855f7',
+                        width: 1,
+                        dash: 'dot'
+                    }
+                });
+                layout.annotations.push({
+                    x: tau,
+                    y: state.c0 * 0.92,
+                    text: `τ = ${tau.toFixed(2)} s`,
+                    showarrow: false,
+                    font: {
+                        color: '#a855f7',
+                        size: 12,
+                        family: 'Roboto Mono, monospace'
+                    },
+                    bgcolor: 'rgba(0,0,0,0.7)',
+                    borderpad: 4
+                });
+            }
+            
+            // Add reference annotations if exists
+            if (state.refData) {
+                // Add reference t1/2 annotation if showT_half is enabled
+                if (state.showT_half) {
+                    layout.shapes.push({
+                        type: 'line',
+                        x0: state.refData.t_half,
+                        x1: state.refData.t_half,
+                        y0: 0,
+                        y1: state.refData.c0 * 1.1,
+                        line: {
+                            color: '#da3633',
+                            width: 1,
+                            dash: 'dot',
+                            opacity: 0.5
+                        }
+                    });
+                    layout.annotations.push({
+                        x: state.refData.t_half,
+                        y: state.refData.c0 * 0.95,
+                        text: `t₁/₂ réf = ${state.refData.t_half.toFixed(2)} s`,
+                        showarrow: false,
+                        font: {
+                            color: '#da3633',
+                            size: 10,
+                            family: 'Roboto Mono, monospace'
+                        },
+                        bgcolor: 'rgba(0,0,0,0.5)',
+                        borderpad: 4,
+                        opacity: 0.7
+                    });
+                }
+                
+                // Add tau reference shape and annotation if showTau is enabled
+                if (state.showTau) {
+                    layout.shapes.push({
+                        type: 'line',
+                        x0: state.refData.tau,
+                        x1: state.refData.tau,
+                        y0: 0,
+                        y1: state.refData.c0 * 1.1,
+                        line: {
+                            color: '#a855f7',
+                            width: 1,
+                            dash: 'dot',
+                            opacity: 0.5
+                        }
+                    });
+                    layout.annotations.push({
+                        x: state.refData.tau,
+                        y: state.refData.c0 * 0.88,
+                        text: `τ réf = ${state.refData.tau.toFixed(2)} s`,
+                        showarrow: false,
+                        font: {
+                            color: '#a855f7',
+                            size: 10,
+                            family: 'Roboto Mono, monospace'
+                        },
+                        bgcolor: 'rgba(0,0,0,0.5)',
+                        borderpad: 4,
+                        opacity: 0.7
+                    });
+                }
+            }
+
+            const config = { responsive: true, displayModeBar: false };
+            
+            try {
+                // Only do full redraw when needed, otherwise just update data
+                if (fullRedraw || !state.isRunning) {
+                    Plotly.newPlot('plotDiv', traces, layout, config);
+                } else {
+                    // During simulation, just update the current trace data (much faster)
+                    const currentTraceIndices = state.refData ? [2, 3] : [0, 1];
+                    Plotly.update('plotDiv', {
+                        x: [state.timeData, state.timeData],
+                        y: [state.xData, state.pData]
+                    }, {}, currentTraceIndices);
+                }
+            } catch (error) {
+                console.error('Plot update error:', error);
+            } finally {
+                state.isUpdatingPlot = false;
+            }
+        }
+
+        function updateUI() {
+            elements.dispC0.textContent = state.c0.toFixed(2) + ' mol/L';
+            elements.dispT.textContent = state.temp + ' K';
+            elements.dispB.textContent = state.cB.toFixed(1) + ' mol/L';
+            
+            const k = calculateK();
+            elements.timeDisplay.textContent = `t = ${state.currentTime.toFixed(2)} s`;
+            
+            elements.currentK.textContent = `k = ${k.toFixed(4)} s⁻¹`;
+            
+            elements.currentParams.innerHTML = `
+                <span>[X]₀ = ${state.c0.toFixed(2)} M</span>
+                <span>[B] = ${state.cB.toFixed(1)} M</span>
+                <span>T = ${state.temp} K</span>
+                <span>${state.catalyst ? '✓ Cat' : '✗ Cat'}</span>
+            `;
+            
+            const currentConcentration = state.xData.length > 0 
+                ? state.xData[state.xData.length - 1] 
+                : state.c0;
+            const liquidOpacity = (currentConcentration / state.c0) * 0.8;
+            elements.liquid.style.opacity = liquidOpacity;
+            
+            // Update stats display to show current tau
+            updateStatsDisplay();
+            
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise();
+            }
+        }
+
+        function simulationStep() {
+            const dt = 0.1;
+            const maxTime = 50;
+            const k = calculateK();
+            
+            state.currentTime += dt;
+            
+            if (state.currentTime > maxTime) {
+                stopSimulation();
+                saveRun();
+                return;
+            }
+            
+            const x_t = state.c0 * Math.exp(-k * state.currentTime);
+            const p_t = state.c0 - x_t;
+            
+            state.timeData.push(state.currentTime);
+            state.xData.push(x_t);
+            state.pData.push(p_t);
+            
+            // Update plot less frequently (every 10 steps) to improve performance
+            // But always update on the last step before completion
+            if (state.timeData.length % 10 === 0 || state.currentTime + dt > maxTime) {
+                updatePlot();
+            }
+            // Update UI every 5 steps for smoother time display
+            if (state.timeData.length % 5 === 0) {
+                updateUI();
+            }
+        }
+
+        function startSimulation() {
+            if (state.isRunning) return;
+            
+            state.isRunning = true;
+            state.currentTime = 0;
+            state.timeData = [0];
+            state.xData = [state.c0];
+            state.pData = [0];
+            
+            elements.btnPlay.textContent = 'En cours...';
+            elements.btnPlay.disabled = true;
+            elements.btnStop.disabled = false;
+            elements.inputC0.disabled = true;
+            elements.inputT.disabled = true;
+            elements.inputB.disabled = true;
+            elements.inputCat.disabled = true;
+            
+            updatePlot(true); // Full redraw at start
+            state.simulationInterval = setInterval(simulationStep, 100); // 100ms instead of 50ms
+        }
+
+        function stopSimulation() {
+            state.isRunning = false;
+            if (state.simulationInterval) {
+                clearInterval(state.simulationInterval);
+                state.simulationInterval = null;
+            }
+            
+            elements.btnPlay.textContent = 'Lancer';
+            elements.btnPlay.disabled = false;
+            elements.btnStop.disabled = true;
+            elements.inputC0.disabled = false;
+            elements.inputT.disabled = false;
+            elements.inputB.disabled = false;
+            elements.inputCat.disabled = false;
+            
+            // Full redraw when stopping to show final state with all annotations
+            updatePlot(true);
+        }
+
+        function reset() {
+            stopSimulation();
+            state.currentTime = 0;
+            state.timeData = [];
+            state.xData = [];
+            state.pData = [];
+            updatePlot(true); // Full redraw
+            updateUI();
+        }
+
+        function saveRun() {
+            const k = calculateK();
+            const t_half = Math.log(2) / k;
+            
+            const run = {
+                id: Date.now(),
+                c0: state.c0,
+                temp: state.temp,
+                catalyst: state.catalyst,
+                k: k.toFixed(4),
+                t_half: t_half.toFixed(2)
+            };
+            
+            state.runs.unshift(run);
+            if (state.runs.length > 5) state.runs.pop();
+            
+            updateStatsDisplay();
+            updatePlot(true); // Full redraw to show completed simulation
+        }
+        
+        function saveAsReference() {
+            if (state.timeData.length === 0) {
+                alert('Lancez d\'abord une simulation avant de la sauvegarder comme référence !');
+                return;
+            }
+            
+            const k = calculateK();
+            const t_half = Math.log(2) / k;
+            const tau = 1 / k;
+            
+            state.refData = {
+                timeData: [...state.timeData],
+                xData: [...state.xData],
+                pData: [...state.pData],
+                c0: state.c0,
+                k: k,
+                t_half: t_half,
+                tau: tau,
+                params: {
+                    temp: state.temp,
+                    catalyst: state.catalyst,
+                    cB: state.cB
+                }
+            };
+            
+            elements.btnClearRef.disabled = false;
+            updatePlot(true);
+        }
+        
+        function clearReference() {
+            state.refData = null;
+            elements.btnClearRef.disabled = true;
+            updatePlot(true);
+        }
+
+        function updateStatsDisplay() {
+            const k = calculateK();
+            const tau = 1 / k;
+            let html = `
+                <div class="run-card active-run">
+                    <div class="run-header">
+                        <span>Run Actuel</span>
+                        <span class="run-value">k_app = ${k.toFixed(4)} s⁻¹</span>
+                    </div>
+                    <div class="run-details">
+                        <span>[X]₀ = ${state.c0.toFixed(2)} M</span>
+                        <span>[B] = ${state.cB.toFixed(0)} M</span>
+                        <span>T = ${state.temp} K</span>
+                        <span>${state.catalyst ? '✓ Cat' : '✗ Cat'}</span>
+                    </div>
+                    <div class="run-details" style="margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #a855f7;">τ = ${tau.toFixed(2)} s</span>
+                        <span>t₁/₂ = ${(Math.log(2) / k).toFixed(2)} s</span>
+                    </div>
+                </div>
+            `;
+            
+            state.runs.forEach(run => {
+                const runTau = (1 / parseFloat(run.k)).toFixed(2);
+                html += `
+                    <div class="run-card history-run">
+                        <div class="run-header">
+                            <span>Run #${run.id.toString().slice(-4)}</span>
+                            <span class="run-value">k = ${run.k} s⁻¹</span>
+                        </div>
+                        <div class="run-details">
+                            <span>[X]₀ = ${run.c0.toFixed(2)} M</span>
+                            <span>T = ${run.temp} K</span>
+                            <span>t₁/₂ = ${run.t_half} s</span>
+                        </div>
+                        <div class="run-details" style="margin-top: 2px; font-size: 0.8em;">
+                            <span style="color: #a855f7;">τ = ${runTau} s</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            elements.statsContainer.innerHTML = html;
+        }
+
+        elements.btnPlay.addEventListener('click', startSimulation);
+        elements.btnStop.addEventListener('click', stopSimulation);
+        elements.btnReset.addEventListener('click', reset);
+        elements.btnSaveRef.addEventListener('click', saveAsReference);
+        elements.btnClearRef.addEventListener('click', clearReference);
+
+        elements.inputC0.addEventListener('input', (e) => {
+            state.c0 = parseFloat(e.target.value);
+            initParticles();
+            updateUI();
+            updatePlot(true); // Full redraw
+        });
+
+        elements.inputT.addEventListener('input', (e) => {
+            state.temp = parseInt(e.target.value);
+            initParticles();
+            updateUI();
+            updatePlot(true); // Full redraw
+        });
+        
+        elements.inputB.addEventListener('input', (e) => {
+            state.cB = parseFloat(e.target.value);
+            updateUI();
+            updatePlot(true); // Full redraw
+        });
+
+        elements.inputCat.addEventListener('change', (e) => {
+            state.catalyst = e.target.checked;
+            updateUI();
+            updatePlot(true); // Full redraw
+        });
+
+        elements.checkTangent.addEventListener('change', (e) => {
+            state.showTangent = e.target.checked;
+            updatePlot(true); // Full redraw
+        });
+        
+        elements.checkT_half.addEventListener('change', (e) => {
+            state.showT_half = e.target.checked;
+            updatePlot(true); // Full redraw
+        });
+        
+        elements.checkTau.addEventListener('change', (e) => {
+            state.showTau = e.target.checked;
+            updatePlot(true); // Full redraw
+        });
+
+        initParticles();
+        animateParticles();
+        updatePlot(true); // Full redraw
+        updateUI();
+    </script>
+</body>
+</html>
